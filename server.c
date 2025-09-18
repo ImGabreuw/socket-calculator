@@ -108,7 +108,7 @@ int create_server_socket()
     struct sockaddr_in server_addr;
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(PORT);
-    server_addr.sin_addr.s_addr = INADDR_ANY;
+    server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
 
     if (bind(server_socket, (struct sockaddr *)&server_addr, sizeof(server_addr)) < 0)
     {
@@ -165,8 +165,17 @@ void process_client_command(int client_socket, const char *message)
     if (client_socket < 0)
         return;
 
-    double num1 = 0, num2 = 0;
-    sscanf(message, "%*s %lf %lf", &num1, &num2);
+    double num1 = 0;
+    double num2 = 0;
+    char *rest = (char *)malloc(MAX_MESSAGE_SIZE * sizeof(char));
+    int match_count = sscanf(message, "%*s %lf %lf %s", &num1, &num2, rest);
+
+    if (match_count != 2 && strncmp(message, "QUIT", 4) != 0)
+    {
+        const char *error_msg = "ERR EINV Invalid command format. Use: OPERATION NUMBER1 NUMBER2\n";
+        send(client_socket, error_msg, strlen(error_msg), 0);
+        return;
+    }
 
     char response[MAX_MESSAGE_SIZE];
     double result = 0;
@@ -187,14 +196,14 @@ void process_client_command(int client_socket, const char *message)
     {
         if (num2 == 0)
         {
-            const char *error_msg = "Error: Division by zero is not allowed.\n";
+            const char *error_msg = "ERR EZDV Division by zero is not allowed.\n";
             send(client_socket, error_msg, strlen(error_msg), 0);
             return;
         }
 
         result = num1 / num2;
     }
-    else if (strncmp(message, "quit", 4) == 0)
+    else if (strncmp(message, "QUIT", 4) == 0)
     {
         const char *goodbye_msg = "Goodbye!\n";
         send(client_socket, goodbye_msg, strlen(goodbye_msg), 0);
@@ -203,7 +212,7 @@ void process_client_command(int client_socket, const char *message)
     }
     else
     {
-        const char *error_msg = "Error: Unknown operation. Use ADD, SUB, MUL, DIV or 'quit' to disconnect.\n";
+        const char *error_msg = "ERR EINV Unknown operation. Use ADD, SUB, MUL, DIV or 'quit' to disconnect.\n";
         send(client_socket, error_msg, strlen(error_msg), 0);
         return;
     }
@@ -262,7 +271,7 @@ int main(void)
 
         if (count_connected_users() >= MAX_USERS_CONNECTED)
         {
-            const char *error = "Server is full. Maximum number of users reached. Try again later.\n";
+            const char *error = "ERR ESRV Server is full. Maximum number of users reached. Try again later.\n";
             send(client_socket, error, strlen(error), 0);
             close(client_socket);
             continue;
