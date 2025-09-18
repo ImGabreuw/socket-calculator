@@ -8,6 +8,12 @@
 #include <pthread.h>
 #include <signal.h>
 
+/*
+INTEGRANTES:
+- Gabriel Ken Kazama Geronazzo - 10418247
+- Lucas Pires de Camargo Sarai - 10418013
+*/
+
 #define MAX_MESSAGE_SIZE 1024
 #define PORT 9002
 #define MAX_USERS_CONNECTED 5
@@ -129,7 +135,6 @@ int create_server_socket()
     return server_socket;
 }
 
-// Função para aceitar conexão de um cliente
 int accept_client_connection(int server_socket)
 {
     int client_socket = accept(server_socket, NULL, NULL);
@@ -144,7 +149,6 @@ int accept_client_connection(int server_socket)
     return client_socket;
 }
 
-// Função para conectar usuário ao servidor
 void connect_user(int client_socket)
 {
     add_user(client_socket);
@@ -167,8 +171,8 @@ void process_client_command(int client_socket, const char *message)
 
     double num1 = 0;
     double num2 = 0;
-    char *rest = (char *)malloc(MAX_MESSAGE_SIZE * sizeof(char));
-    int match_count = sscanf(message, "%*s %lf %lf %s", &num1, &num2, rest);
+    char rest;
+    int match_count = sscanf(message, "%*s %lf %lf %c", &num1, &num2, &rest);
 
     if (match_count != 2 && strncmp(message, "QUIT", 4) != 0)
     {
