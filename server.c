@@ -221,7 +221,7 @@ void process_client_command(int client_socket, const char *message)
         return;
     }
 
-    snprintf(response, sizeof(response), "OK %.2f\n", result);
+    snprintf(response, sizeof(response), "OK %.6f\n", result);
     send(client_socket, response, strlen(response), 0);
 }
 
@@ -230,7 +230,6 @@ typedef struct
     int client_socket;
 } ClientData;
 
-// Função para lidar com cada cliente em uma thread separada
 void *handle_client(void *arg)
 {
     ClientData *client_data = (ClientData *)arg;
@@ -239,7 +238,7 @@ void *handle_client(void *arg)
 
     char message[MAX_MESSAGE_SIZE];
 
-    while (1)
+    for (;;)
     {
         memset(message, 0, sizeof(message));
         ssize_t bytes_received = recv(client_socket, message, sizeof(message) - 1, 0);
@@ -269,7 +268,7 @@ int main(void)
 
     printf("Chat server started. Waiting for connections...\n");
 
-    while (1)
+    for (;;)
     {
         int client_socket = accept_client_connection(server_socket);
 
