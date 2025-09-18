@@ -154,7 +154,7 @@ void connect_user(int client_socket)
     add_user(client_socket);
 
     char welcome_message[MAX_MESSAGE_SIZE];
-    snprintf(welcome_message, sizeof(welcome_message), "Welcome! Type the expression to evaluate or 'quit' to disconnect.\n");
+    snprintf(welcome_message, sizeof(welcome_message), "Welcome! Type the expression to evaluate or 'QUIT' to disconnect.\n");
     send(client_socket, welcome_message, strlen(welcome_message), 0);
 }
 

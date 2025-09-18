@@ -12,10 +12,8 @@
 #define SERVER_PORT 9002
 #define MAX_MESSAGE_SIZE 1024
 
-// Variável global para controlar o estado da conexão
 int connected = 1;
 
-// Função para enviar solicitação de conexão ao servidor
 int connect_to_server()
 {
     int client_socket = socket(AF_INET, SOCK_STREAM, 0);
@@ -43,8 +41,7 @@ int connect_to_server()
     return client_socket;
 }
 
-// Função para tratar o recebimento de mensagens do servidor (executa em thread separada)
-void *receive_messages(void *arg)
+void *handle_user_messages(void *arg)
 {
     int client_socket = *(int *)arg;
     char server_response[MAX_MESSAGE_SIZE];
@@ -72,7 +69,6 @@ void *receive_messages(void *arg)
     pthread_exit(NULL);
 }
 
-// Função para enviar mensagens para o servidor
 void send_message(int client_socket, const char *message)
 {
     if (send(client_socket, message, strlen(message), 0) < 0)
@@ -88,36 +84,33 @@ int main(void)
 
     printf("Connected to chat server!\n");
 
-    // Receber mensagem de boas-vindas
     char server_message[MAX_MESSAGE_SIZE];
     memset(server_message, 0, sizeof(server_message));
     recv(client_socket, server_message, sizeof(server_message) - 1, 0);
     printf("%s", server_message);
 
-    // Criar thread para receber mensagens do servidor
+    // Thread para receber mensagens do servidor
     pthread_t receive_thread;
-    if (pthread_create(&receive_thread, NULL, receive_messages, &client_socket) != 0)
+    if (pthread_create(&receive_thread, NULL, handle_user_messages, &client_socket) != 0)
     {
         perror("Failed to create receive thread");
         close(client_socket);
         exit(EXIT_FAILURE);
     }
 
-    // Loop principal para ler input do usuário
+    // Loop para enviar mensagens ao servidor
     char input[MAX_MESSAGE_SIZE];
     while (connected)
     {
         if (fgets(input, sizeof(input), stdin) != NULL)
         {
-            // Remove quebra de linha
             input[strcspn(input, "\n")] = '\0';
 
             if (strlen(input) > 0)
             {
                 send_message(client_socket, input);
 
-                // Se o usuário digitou /quit, sair do loop
-                if (strcmp(input, "/quit") == 0)
+                if (strcmp(input, "QUIT") == 0)
                 {
                     connected = 0;
                     break;
